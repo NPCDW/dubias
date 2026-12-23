@@ -39,7 +39,9 @@ icon: Globe
 | 模拟客户端 | 选择「默认」按原配置发送。选择 Codex 后，取样和分词器探测会带上 Codex CLI 的请求头、系统提示词、只读环境说明和工具定义。获取模型列表时只附加客户端标识头 |
 | 服务等级 | Flex、默认、Fast 或 Ultrafast。默认不发送参数；Messages 发送 `speed` 并带 `anthropic-beta: fast-mode-2026-02-01` 头，Chat Completions 与 Responses 发送 `service_tier` |
 
-Codex 模拟使用你填写的接口地址、API Key 和模型。选择 **Responses 和流式输出** 最接近 Codex CLI 0.128.0 的请求。网页使用该版本的 `gpt-5.3-codex` 系统提示词，每次请求生成独立的会话 ID。Responses 下，推理强度留空时发送 `medium`，Fast 对应 `service_tier: "priority"`。其他协议按各自的格式发送系统提示词和工具定义。
+网页按 Codex CLI 0.180.0 的 `codex exec` 模拟请求，使用该版本默认的 `gpt-6.3-astra` 提示词和 Code Mode 工具定义。实际请求使用你填写的接口地址、API Key 和模型，每次请求生成独立的会话 ID。
+
+选择 **Responses 和流式输出** 最接近 CLI 的调用方式。接口需要支持 Responses Lite，工具定义放在 `input` 的 `additional_tools` 项中，系统提示词以 `developer` 消息发送。推理强度留空时发送 `low`，Fast 对应 `service_tier: "priority"`。其他协议按各自的格式发送系统提示词和工具定义。
 
 模拟会增加每次请求的输入 token 数。网页只发送工具定义，模型请求调用工具时，网页不会执行。直连时浏览器可能改写 `User-Agent`。使用本站代理或更新后的自建 Worker 可以发送 Codex 的 `User-Agent`。详见[连接方式](./connection.mdx)。
 

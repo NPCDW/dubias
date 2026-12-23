@@ -79,7 +79,9 @@ const proxyTransport = (proxy:string):CompletionTransport => async (url,config:A
  */
 const directTransport:CompletionTransport = async (url,config,body,signal) => {
   const request=await browserBody(config,body)
-  return fetch(url,{...directInit,method:'POST',headers:directHeaders(config,config.apiKey,config.format==='gemini'?config.stream??true:Boolean(body.stream),url,request.prompt_cache_key),body:JSON.stringify(request),signal})
+  const stream=config.format==='gemini'?config.stream??true:Boolean(body.stream)
+  const headers=directHeaders(config,config.apiKey,stream,url,request)
+  return fetch(url,{...directInit,method:'POST',headers,body:JSON.stringify(request),signal})
     .catch(error => {
       if (!(error instanceof TypeError)) throw error
       const code = isLocalApiUrl(new URL(url)) ? 'local_direct_network' : 'direct_network'

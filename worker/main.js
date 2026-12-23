@@ -55,25 +55,55 @@ export function codexId(version = 7) {
   return `${prefix.slice(0, 8)}-${prefix.slice(8)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }
 
-/** Shared with browser direct calls. Only a UUID from the body's prompt_cache_key may enter a header.
- * @param {boolean} listModels @param {unknown} [cacheKey] @returns {Record<string, string>} */
-export function codexHeaders(listModels, cacheKey) {
+const CODEX_VERSION = '0.180.0'
+const CODEX_ORIGINATOR = 'codex_exec'
+
+/** Only short, printable identifiers from the body may enter turn metadata headers.
+ * @param {unknown} value */
+const codexLabel = value => typeof value === 'string' && /^[\x20-\x7e]{1,256}$/.test(value) ? value : undefined
+
+/** Build headers and complete the web client's Responses Lite metadata together, before serialization.
+ * @param {boolean} listModels @param {unknown} [cacheKey] @param {Record<string, unknown>} [liteBody]
+ * @returns {Record<string, string>} */
+export function codexHeaders(listModels, cacheKey, liteBody) {
   const identity = {
-    originator: 'codex_cli_rs',
-    'User-Agent': 'codex_cli_rs/0.128.0 (Debian 13.0.0; x86_64) unknown',
+    originator: CODEX_ORIGINATOR,
+    'User-Agent': `${CODEX_ORIGINATOR}/${CODEX_VERSION} (Debian 13.0.0; x86_64) unknown (${CODEX_ORIGINATOR}; ${CODEX_VERSION})`,
   }
   if (listModels) return identity
   const session = typeof cacheKey === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-7[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(cacheKey)
     ? cacheKey : codexId()
+  const turn = codexId()
+  const windowId = `${session}:0`
+  const client = liteBody?.client_metadata
+  const installation = isObject(client) ? client['x-codex-installation-id'] : undefined
+  const installationId = typeof installation === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(installation)
+    ? installation : codexId(4)
+  const metadata = JSON.stringify({
+    installation_id: installationId, session_id: session, thread_id: session, agent_name: '/root', turn_id: turn,
+    window_id: windowId, window_number: 0, context_window_id: codexId(), request_kind: 'turn', history_initialization: 'new',
+    root_turn_id: turn, thread_source: 'user', turn_trigger: 'exec', sandbox: 'seccomp', sandbox_mode: 'read-only',
+    auto_review_enabled: false, node_repl_auto_review_required: true, node_repl_disabled: false,
+    turn_started_at_unix_ms: Date.now(), analytics_enabled: true, model: codexLabel(liteBody?.model),
+    reasoning_effort: isObject(liteBody?.reasoning) ? codexLabel(liteBody.reasoning.effort) : undefined,
+  })
+  if (isObject(client)) {
+    Object.assign(client, {
+      originator: CODEX_ORIGINATOR, session_id: session, thread_id: session, turn_id: turn, root_turn_id: turn,
+      'x-codex-installation-id': installationId, 'x-codex-window-id': windowId, 'x-codex-turn-metadata': metadata,
+    })
+  }
   return {
     ...identity,
-    session_id: session,
+    'session-id': session,
+    'thread-id': session,
     'x-client-request-id': session,
-    'x-codex-window-id': `${session}:0`,
-    'x-codex-beta-features': 'terminal_resize_reflow',
-    'x-codex-turn-metadata': JSON.stringify({
-      session_id: session, thread_source: 'user', turn_id: codexId(), sandbox: 'seccomp', turn_started_at_unix_ms: Date.now(),
-    }),
+    'x-codex-window-id': windowId,
+    'x-codex-beta-features': 'remote_compaction_v2',
+    'x-codex-exclude': 'tools',
+    'x-codex-exclude-stream-fields': 'delta.sequence_number,reasoning.added.encrypted_content',
+    'x-codex-turn-metadata': metadata,
+    ...(liteBody && { 'x-openai-internal-codex-responses-lite': 'true' }),
   }
 }
 
@@ -253,7 +283,9 @@ export async function proxyRequest(request, options = {}) {
     }
     if (client === 'codex') {
       const cacheKey = isObject(body) ? body.prompt_cache_key : undefined
-      for (const [name, value] of Object.entries(codexHeaders(listModels, cacheKey))) headers.set(name, value)
+      const liteBody = format === 'responses' && isObject(body) && Array.isArray(body.input) && body.input[0]?.type === 'additional_tools'
+        ? body : undefined
+      for (const [name, value] of Object.entries(codexHeaders(listModels, cacheKey, liteBody))) headers.set(name, value)
     }
     if (url.hostname === 'opencode.ai') headers.set('x-opencode-session', `ses_${crypto.randomUUID()}`)
 

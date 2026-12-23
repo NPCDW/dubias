@@ -13,9 +13,13 @@ const CHECK_KEY = 'sk-cors-check'
 type HeaderConfig = Pick<ApiConfig, 'format' | 'serviceTier'> & ClientOption
 
 /** Headers of a direct request. The auto check and the real call share this function, so their header names always match. */
-export function directHeaders(config: HeaderConfig, apiKey: string, stream: boolean, url?: string, cacheKey?: unknown): Record<string, string> {
+export function directHeaders(config: HeaderConfig, apiKey: string, stream: boolean, url?: string, body?: Record<string, unknown>): Record<string, string> {
   const headers = completionHeaders(config, apiKey, stream)
-  if (config.client === 'codex') Object.assign(headers, codexHeaders(!url, cacheKey))
+  if (config.client === 'codex') {
+    // The automatic CORS check needs the Lite header even though its body is empty.
+    const liteBody = config.format === 'responses' ? body ?? {} : undefined
+    Object.assign(headers, codexHeaders(!url, body?.prompt_cache_key, liteBody))
+  }
   if (config.format === 'anthropic') {
     // Anthropic answers browser requests only when the client opts in with this header.
     headers['anthropic-dangerous-direct-browser-access'] = 'true'

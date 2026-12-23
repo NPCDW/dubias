@@ -29,7 +29,7 @@ icon: ShieldCheck
 3. 用 `Access-Control-Allow-Methods` 允许 `POST`，用 `Access-Control-Allow-Headers` 允许预检声明的请求头。Chat Completions 和 Responses 需要 `authorization, content-type`。Gemini API 需要 `x-goog-api-key, content-type`。Messages 还需要 `x-api-key, anthropic-version, anthropic-dangerous-direct-browser-access`；启用快速服务等级时还需要 `anthropic-beta`。
 4. 对正式 `POST` 继续校验 API Key，并在成功和错误响应中都返回允许该网页来源的 CORS 响应头。
 
-模拟 Codex 时，直连还需允许 `originator`、`session_id`、`x-client-request-id`、`x-codex-window-id`、`x-codex-turn-metadata` 和 `x-codex-beta-features`。浏览器可能接管 `User-Agent`。使用自建 Worker 时，请更新到支持 `client: "codex"` 的版本，旧版只转发请求体，缺少 Codex 请求头。
+模拟 Codex 时，直连还需允许 `originator`、`session-id`、`thread-id`、`x-client-request-id`、`x-codex-window-id`、`x-codex-turn-metadata`、`x-codex-beta-features`、`x-codex-exclude` 和 `x-codex-exclude-stream-fields`。Responses 还需允许 `x-openai-internal-codex-responses-lite`。浏览器可能改写 `User-Agent`。使用自建 Worker 时，请同步更新到支持 Codex CLI 0.180.0 的版本，让请求头与网页发送的请求体匹配。
 
 如果不能调整本地服务，可使用 [CLI](../cli/detect.mdx)。CLI 请求不受浏览器 CORS 限制。仅将网页部署到本地不一定解决预检问题：网页与 API 的端口不同，仍然属于跨域请求。
 

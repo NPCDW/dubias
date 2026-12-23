@@ -1,11 +1,11 @@
 OpenAI Codex
 Copyright 2025 OpenAI
-https://github.com/openai/codex/tree/rust-v0.128.0
+https://github.com/openai/codex/tree/rust-v0.180.0
 
-Dubias uses the gpt-5.3-codex instructions with the pragmatic personality
-from codex-rs/models-manager/models.json, the read-only permission message
-and the Codex CLI tool schemas with web search and multi-agent tools disabled.
-The web client adapts the request format and supplies a simulated environment.
+Dubias uses the gpt-6.3-astra instructions from codex-rs/models-manager/models.json,
+read-only permissions and Code Mode tool definitions from codex exec with
+web search, skill instructions and subagents disabled. The web client supplies
+a simulated environment and adapts the instructions and tools for other APIs.
 
                                  Apache License
                            Version 2.0, January 2004

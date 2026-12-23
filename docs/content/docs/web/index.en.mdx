@@ -39,7 +39,9 @@ Before any reply is filled in, "New prompts" in the action bar replaces all thre
 | Simulate client | Default sends the usual request. Codex adds CLI headers, system instructions, a read-only environment description, and tool definitions to samples and tokenizer probes. Fetching the model list adds only the client identification headers |
 | Service tier | Flex, Default, Fast, or Ultrafast. Default sends no parameter. Messages sends `speed` with the `anthropic-beta: fast-mode-2026-02-01` header; Chat Completions and Responses send `service_tier` |
 
-Codex simulation uses the Base URL, API key, and model you enter. **Responses with streaming** most closely matches a Codex CLI 0.128.0 request. The website uses that version’s `gpt-5.3-codex` instructions and generates a fresh session ID for each request. With Responses, a blank reasoning effort sends `medium` and Fast sends `service_tier: "priority"`. Other protocols use their own formats for system instructions and tools.
+The website simulates `codex exec` from Codex CLI 0.180.0 using the default `gpt-6.3-astra` instructions and Code Mode tool definitions. Each request uses the Base URL, API key, and model you enter, with a fresh session ID.
+
+**Responses with streaming** most closely matches the CLI. The endpoint must support Responses Lite, which carries tools in an `additional_tools` input item and instructions in a `developer` message. A blank reasoning effort sends `low` and Fast sends `service_tier: "priority"`. Other protocols use their own formats for system instructions and tools.
 
 Simulation increases the input token count of each request. The website sends tool definitions and skips execution if the model requests a tool. Browsers may override `User-Agent` on direct calls. The site proxy and updated self-hosted Workers can send the Codex `User-Agent`. See [Connection](./connection.mdx).
 
