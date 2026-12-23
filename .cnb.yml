@@ -5,6 +5,8 @@ $:
       services:
         - vscode
         - docker
+      imports:
+        - https://cnb.cool/my-codespace/envs/-/blob/main/cloudflare-workers-api-token.yml
       # 开发环境销毁前会执行该任务
       endStages:
         - name: end stage
