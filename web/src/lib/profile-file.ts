@@ -35,6 +35,7 @@ export async function readProfileFile(file: File): Promise<{ name: string; confi
   if (!isApiFormat(value.format)) {
     throw new Error('Invalid profile file')
   }
+  if (value.client !== undefined && value.client !== 'none' && value.client !== 'codex') throw new Error('Invalid profile file')
   if (value.serviceTier !== undefined && !isServiceTier(value.serviceTier)) throw new Error('Invalid profile file')
   for (const field of ['stream', 'parallel', 'autoVerify']) {
     if (typeof value[field] !== 'boolean') throw new Error('Invalid profile file')
@@ -50,6 +51,7 @@ export async function readProfileFile(file: File): Promise<{ name: string; confi
       model: value.model as string,
       effort: value.effort as string,
       format: value.format,
+      client: value.client ?? 'none',
       serviceTier: value.serviceTier ?? 'default',
       stream: value.stream as boolean,
       parallel: value.parallel as boolean,
@@ -71,6 +73,7 @@ export async function saveProfileFile(profile: ApiProfile, name: string): Promis
     model: profile.model,
     effort: profile.effort,
     format: profile.format,
+    client: profile.client,
     serviceTier: profile.serviceTier,
     stream: profile.stream,
     parallel: profile.parallel,

@@ -8,6 +8,7 @@ import {
   type ModelsTransport,
 } from '@lmfpd/shared/model-list'
 import type { Route } from '@/lib/client'
+import type { ClientOption } from '@/lib/config'
 import { connectionSetting, directHeaders, directInit, SITE_PROXY } from '@/lib/route'
 
 function placeholderKey(apiKey: string): string {
@@ -45,7 +46,7 @@ const directModelsTransport: ModelsTransport = (url, config, signal, page) => {
 }
 
 function proxyModelsTransport(endpoint: string): ModelsTransport {
-  return (url, config, signal, page?: ModelListPage) => {
+  return (url, config: ModelListConfig & ClientOption, signal, page?: ModelListPage) => {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${placeholderKey(config.apiKey)}`,
@@ -57,6 +58,7 @@ function proxyModelsTransport(endpoint: string): ModelsTransport {
       body: JSON.stringify({
         url,
         format: config.format,
+        client: config.client === 'codex' ? 'codex' : undefined,
         method: 'GET',
         ...(page?.afterId ? { after_id: page.afterId, ...(page.param ? { after_param: page.param } : {}) } : {}),
       }),
@@ -77,7 +79,7 @@ function transportFor(route: Route): ModelsTransport {
  * is retried once as a direct browser call, so a CORS-friendly API still works before the Worker is updated.
  */
 export async function fetchModelsForConfig(
-  config: ModelListConfig,
+  config: ModelListConfig & ClientOption,
   route: Route,
   signal?: AbortSignal,
 ): Promise<ListedModel[]> {

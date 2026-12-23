@@ -29,6 +29,8 @@ Configure CORS in the local API server or its reverse proxy:
 3. Allow `POST` in `Access-Control-Allow-Methods`. In `Access-Control-Allow-Headers`, allow the headers listed by the preflight. Chat Completions and Responses need `authorization, content-type`. Gemini API needs `x-goog-api-key, content-type`. Messages also needs `x-api-key, anthropic-version, anthropic-dangerous-direct-browser-access`, plus `anthropic-beta` when a fast service tier is enabled.
 4. Keep API key authentication on actual `POST` requests. Include CORS headers that allow the page origin on both successful and error responses.
 
+For direct calls with Codex simulation, also allow `originator`, `session_id`, `x-client-request-id`, `x-codex-window-id`, `x-codex-turn-metadata`, and `x-codex-beta-features`. The browser may override `User-Agent`. If you deploy your own Worker, update it to a version that supports `client: "codex"`. Older Workers forward the request body but omit Codex headers.
+
 If you cannot change the local server, use the [CLI](../cli/detect.mdx). CLI requests are not subject to browser CORS restrictions. Hosting the web app locally does not necessarily solve preflight failures: different ports still make the page and API cross-origin.
 
 ## The four connection modes

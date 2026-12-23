@@ -86,7 +86,7 @@ export function ModelPicker({ config, update, disabled, models, onModelsChange }
     setDetailsOpen(false)
     setOpen(false)
     setLoading(false)
-  }, [config.id, config.baseUrl, config.format, config.apiKey])
+  }, [config.id, config.baseUrl, config.format, config.client, config.apiKey])
 
   function openList() {
     setHighlight(0)
@@ -145,7 +145,7 @@ export function ModelPicker({ config, update, disabled, models, onModelsChange }
     try {
       const route = await resolve(config)
       const list = await fetchModelsForConfig(
-        { baseUrl, format: config.format, apiKey: config.apiKey.trim() },
+        { baseUrl, format: config.format, client: config.client, apiKey: config.apiKey.trim() },
         route,
         abort.signal,
       )

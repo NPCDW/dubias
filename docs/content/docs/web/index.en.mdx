@@ -36,7 +36,12 @@ Before any reply is filled in, "New prompts" in the action bar replaces all thre
 | API key | Hidden by default. You can toggle it visible |
 | Reasoning effort | Can be left blank, or set to any `reasoning_effort` value that the upstream supports. If the API returns fields such as `supported_parameters`, `reasoning`, or `supported_reasoning_efforts`, those values are offered as clickable options; otherwise a built-in table maps the model name to common values (for example minimal/low/medium/high for GPT-5 and the o-series, Claude thinking models, or Gemini thinking). The table is for reference only |
 | Protocol | Chat Completions, Responses, Messages, or Gemini API |
+| Simulate client | Default sends the usual request. Codex adds CLI headers, system instructions, a read-only environment description, and tool definitions to samples and tokenizer probes. Fetching the model list adds only the client identification headers |
 | Service tier | Flex, Default, Fast, or Ultrafast. Default sends no parameter. Messages sends `speed` with the `anthropic-beta: fast-mode-2026-02-01` header; Chat Completions and Responses send `service_tier` |
+
+Codex simulation uses the Base URL, API key, and model you enter. **Responses with streaming** most closely matches a Codex CLI 0.128.0 request. The website uses that version’s `gpt-5.3-codex` instructions and generates a fresh session ID for each request. With Responses, a blank reasoning effort sends `medium` and Fast sends `service_tier: "priority"`. Other protocols use their own formats for system instructions and tools.
+
+Simulation increases the input token count of each request. The website sends tool definitions and skips execution if the model requests a tool. Browsers may override `User-Agent` on direct calls. The site proxy and updated self-hosted Workers can send the Codex `User-Agent`. See [Connection](./connection.mdx).
 
 For Gemini API, enter `https://generativelanguage.googleapis.com/v1beta` as the Base URL and enter a Gemini model ID. Streaming uses `streamGenerateContent`. Turning it off uses `generateContent`. Set a thinking level supported by the model, or a numeric thinking budget for Gemini 2.5. The available service tiers are Default, Flex, and Priority.
 
@@ -47,7 +52,7 @@ Switches below the configuration, all on by default except "Tokenizer probe" and
 - **Relaxed mode**: streaming sampling stops once it receives the requested count of complete valid integers. A non-streaming reply that exceeds the requested count keeps only the first N. The interface marks both cases as "Capped". When off, the upstream reply must finish naturally and completely.
 - **Verify automatically after sampling**: computes the result automatically once all three samples succeed and no other sample is still sampling.
 - **Tokenizer probe**: off by default. When on, it sends about 12 extra short requests while sampling (at most 22) and identifies the upstream tokenizer. The result is reference information and does not change the ranking. APIs billed per request bill these requests. See [Tokenizer probe](./tokenizer.mdx).
-- **Image mode**: off by default. When on, each prompt is sent as a PNG, and the only text in the request is a generic instruction drawn at random from several languages (such as “Follow the instructions in the image.”), so none of the prompt keywords appear. The width, font size, line spacing, margins, and shades change with every image. The model must accept image input. The reference bank was sampled with text prompts, so image mode results may deviate from text mode. The tokenizer probe still sends text.
+- **Image mode**: off by default. When on, each prompt is sent as a PNG with a generic instruction drawn at random from several languages (such as “Follow the instructions in the image.”). The width, font size, line spacing, margins, and shades change with every image. The model must accept image input. The reference bank was sampled with text prompts, so image mode results may deviate from text mode. The tokenizer probe still sends text.
 
 Below the switches is "Connection": Auto, Direct, This site's proxy (the default), or Own Worker. It decides whether the browser calls the API directly or sends requests through a proxy; see [Connection](./connection.mdx).
 

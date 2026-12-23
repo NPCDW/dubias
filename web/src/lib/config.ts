@@ -3,6 +3,7 @@ import { isServiceTier, type ServiceTier } from '@lmfpd/shared/completion-reques
 import { isApiFormat, type ApiConfig } from '@lmfpd/shared/types'
 
 export interface WebApiConfig extends ApiConfig {
+  client: 'none' | 'codex'
   serviceTier: ServiceTier
   relaxed: boolean
   autoVerify: boolean
@@ -16,6 +17,9 @@ export interface ApiProfile extends WebApiConfig {
   id: string
   name: string
 }
+
+/** Browser transports also accept the shared request types, which omit the simulation setting. */
+export type ClientOption = Partial<Pick<WebApiConfig, 'client'>>
 
 interface ProfileSnapshot extends WebApiConfig {
   name: string
@@ -47,6 +51,7 @@ export const defaultConfig: WebApiConfig = {
   model: '',
   effort: '',
   format: 'openai',
+  client: 'none',
   serviceTier: 'default',
   stream: true,
   parallel: true,
@@ -56,11 +61,11 @@ export const defaultConfig: WebApiConfig = {
   image: false,
 }
 
-const configFields = ['baseUrl', 'apiKey', 'model', 'effort', 'format', 'serviceTier', 'stream', 'parallel', 'relaxed', 'autoVerify', 'tokenizerProbe', 'image'] as const
+const configFields = ['baseUrl', 'apiKey', 'model', 'effort', 'format', 'client', 'serviceTier', 'stream', 'parallel', 'relaxed', 'autoVerify', 'tokenizerProbe', 'image'] as const
 
 function snapshot(profile: ApiProfile): ProfileSnapshot {
-  const { name, baseUrl, apiKey, model, effort, format, serviceTier, stream, parallel, relaxed, autoVerify, tokenizerProbe, image } = profile
-  return { name, baseUrl, apiKey, model, effort, format, serviceTier, stream, parallel, relaxed, autoVerify, tokenizerProbe, image }
+  const { name, baseUrl, apiKey, model, effort, format, client, serviceTier, stream, parallel, relaxed, autoVerify, tokenizerProbe, image } = profile
+  return { name, baseUrl, apiKey, model, effort, format, client, serviceTier, stream, parallel, relaxed, autoVerify, tokenizerProbe, image }
 }
 
 function readSnapshot(raw: unknown): ProfileSnapshot | null {
@@ -71,6 +76,7 @@ function readSnapshot(raw: unknown): ProfileSnapshot | null {
     if (typeof value[field] !== 'string') return null
   }
   if (!isApiFormat(value.format)) return null
+  if (value.client !== undefined && value.client !== 'none' && value.client !== 'codex') return null
   if (value.serviceTier !== undefined && !isServiceTier(value.serviceTier)) return null
   for (const field of ['stream', 'parallel', 'autoVerify']) {
     if (typeof value[field] !== 'boolean') return null
@@ -85,6 +91,7 @@ function readSnapshot(raw: unknown): ProfileSnapshot | null {
     model: value.model as string,
     effort: value.effort as string,
     format: value.format,
+    client: value.client ?? 'none',
     serviceTier: value.serviceTier ?? 'default',
     stream: value.stream as boolean,
     parallel: value.parallel as boolean,
@@ -122,6 +129,7 @@ function sanitizeProfile(raw: unknown, fallbackId: string): ApiProfile {
     if (isApiFormat(obj.format)) {
       profile.format = obj.format
     }
+    if (obj.client === 'codex') profile.client = obj.client
     if (isServiceTier(obj.serviceTier)) profile.serviceTier = obj.serviceTier
     for (const field of ['stream', 'parallel', 'relaxed', 'autoVerify', 'tokenizerProbe', 'image'] as const) {
       if (typeof obj[field] === 'boolean') profile[field] = obj[field] as boolean

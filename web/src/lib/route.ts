@@ -1,5 +1,7 @@
 import { completionHeaders, isOpenCodeUrl, openCodeSessionId } from '@lmfpd/shared/completion-request'
 import type { ApiConfig } from '@lmfpd/shared/types'
+import { codexHeaders } from '../../../worker/main.js'
+import type { ClientOption } from './config'
 
 const CHECK_TIMEOUT_MS = 8000
 const SETTING_KEY = 'fingerpoint-proxy-v1'
@@ -8,11 +10,12 @@ const PROXY_SERVICES: unknown[] = ['dubias-api-proxy', 'fingerpoint-api-proxy']
 /** A dummy credential with the real header names: preflights carry names only, and a 401 without a model run is the expected answer. */
 const CHECK_KEY = 'sk-cors-check'
 
-type HeaderConfig = Pick<ApiConfig, 'format' | 'serviceTier'>
+type HeaderConfig = Pick<ApiConfig, 'format' | 'serviceTier'> & ClientOption
 
 /** Headers of a direct request. The auto check and the real call share this function, so their header names always match. */
-export function directHeaders(config: HeaderConfig, apiKey: string, stream: boolean, url?: string): Record<string, string> {
+export function directHeaders(config: HeaderConfig, apiKey: string, stream: boolean, url?: string, cacheKey?: unknown): Record<string, string> {
   const headers = completionHeaders(config, apiKey, stream)
+  if (config.client === 'codex') Object.assign(headers, codexHeaders(!url, cacheKey))
   if (config.format === 'anthropic') {
     // Anthropic answers browser requests only when the client opts in with this header.
     headers['anthropic-dangerous-direct-browser-access'] = 'true'

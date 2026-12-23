@@ -55,7 +55,7 @@ export function ApiConfigPanel({ open, onOpenChange, config, update, profileMana
   const { t } = useI18n()
   const { reduced, snappy } = useMotionPreset()
   const [showKey, setShowKey] = useState(false)
-  const catalogKey = `${config.id}\0${config.baseUrl}\0${config.format}\0${config.apiKey}`
+  const catalogKey = `${config.id}\0${config.baseUrl}\0${config.format}\0${config.client}\0${config.apiKey}`
   const [listedModels, setListedModels] = useState<ListedModel[] | null>(null)
   const [listedFor, setListedFor] = useState(catalogKey)
   if (listedFor !== catalogKey) {
@@ -68,6 +68,7 @@ export function ApiConfigPanel({ open, onOpenChange, config, update, profileMana
   const model = config.model.trim() || t('api.modelMissing')
   const activeProfileName = config.name.trim() || config.model.trim() || t('api.defaultProfileName')
   const gemini = config.format === 'gemini'
+  const codexResponses = config.client === 'codex' && config.format === 'responses'
 
   async function loadProfile(file: File | undefined) {
     if (!file) return
@@ -345,17 +346,27 @@ export function ApiConfigPanel({ open, onOpenChange, config, update, profileMana
               <FieldDescription id="api-key-help">{t('api.apiKeyHelp')}</FieldDescription>
             </Field>
             <EffortSuggestions model={config.model} format={config.format} models={listedModels} effort={config.effort} disabled={disabled} onChange={effort => update({ effort })} />
-            <Field>
-              <FieldLabel>{t('api.format')}</FieldLabel>
-              <Segmented label={t('api.format')} value={config.format} disabled={disabled} onChange={format => update({
-                format, serviceTier: format === 'gemini' && config.serviceTier === 'ultrafast' ? 'default' : config.serviceTier,
-              })} options={[
-                { value: 'openai', label: t('api.formatChat'), icon: <BrandIcon family="gpt" /> },
-                { value: 'responses', label: t('api.formatResponses'), icon: <BrandIcon family="gpt" /> },
-                { value: 'anthropic', label: t('api.formatMessages'), icon: <BrandIcon family="claude" /> },
-                { value: 'gemini', label: 'Gemini API', icon: <BrandIcon family="gemini" /> },
-              ]} />
-            </Field>
+            <FieldGroup className="gap-4">
+              <Field>
+                <FieldLabel>{t('api.format')}</FieldLabel>
+                <Segmented label={t('api.format')} value={config.format} disabled={disabled} onChange={format => update({
+                  format, serviceTier: format === 'gemini' && config.serviceTier === 'ultrafast' ? 'default' : config.serviceTier,
+                })} options={[
+                  { value: 'openai', label: t('api.formatChat'), icon: <BrandIcon family="gpt" /> },
+                  { value: 'responses', label: t('api.formatResponses'), icon: <BrandIcon family="gpt" /> },
+                  { value: 'anthropic', label: t('api.formatMessages'), icon: <BrandIcon family="claude" /> },
+                  { value: 'gemini', label: 'Gemini API', icon: <BrandIcon family="gemini" /> },
+                ]} />
+              </Field>
+              <Field>
+                <FieldLabel>{t('api.client')}</FieldLabel>
+                <Segmented label={t('api.client')} value={config.client} disabled={disabled} onChange={client => update({ client })} options={[
+                  { value: 'none', label: t('api.clientNone') },
+                  { value: 'codex', label: 'Codex', icon: <BrandIcon family="gpt" /> },
+                ]} />
+                {config.client === 'codex' && <FieldDescription>{t('api.clientCodexHelp')}</FieldDescription>}
+              </Field>
+            </FieldGroup>
             <Field>
               <FieldLabel>{t('api.serviceTier')}</FieldLabel>
               <Segmented label={t('api.serviceTier')} value={config.serviceTier} disabled={disabled} onChange={serviceTier => update({ serviceTier })} options={[
@@ -366,7 +377,7 @@ export function ApiConfigPanel({ open, onOpenChange, config, update, profileMana
               ]} />
               <FieldDescription>
                 {config.serviceTier === 'default' ? t('api.serviceTierDefaultHelp')
-                  : t(config.format === 'anthropic' ? 'api.serviceTierSpeedHelp' : 'api.serviceTierHelp', { field: serviceTierField(config.format), tier: gemini && config.serviceTier === 'fast' ? 'priority' : config.serviceTier })}
+                  : t(config.format === 'anthropic' ? 'api.serviceTierSpeedHelp' : 'api.serviceTierHelp', { field: serviceTierField(config.format), tier: (gemini || codexResponses) && config.serviceTier === 'fast' ? 'priority' : config.serviceTier })}
               </FieldDescription>
             </Field>
           </FieldGroup>

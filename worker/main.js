@@ -8,7 +8,7 @@
  * complete upstream endpoint and `format` is `openai`, `responses`, `anthropic` or `gemini`. Set `method` to `GET` and
  * point `url` at a `/models` endpoint to list models instead of sending a completion; `after_id` is an optional
  * pagination cursor, and `after_param` may be `after_id` (the default), `starting_after`, `page_token`, `pageToken`,
- * or `cursor`. JSON and SSE responses stream back unchanged. The proxy follows no redirects, forwards no cookies and
+ * or `cursor`. Set `client` to `codex` for the fixed Codex CLI headers. The proxy follows no redirects, forwards no cookies and
  * stores no keys.
  *
  * Cross-origin callers must be listed in `ALLOWED_ORIGINS` (comma-separated origins, or `*`). Same-origin calls, as
@@ -43,6 +43,39 @@ const isRejection = error => error instanceof Error && typeof (/** @type {Partia
 
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
 const isObject = value => typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** UUIDv7 for Codex sessions and turns, UUIDv4 for the simulated installation. Works on HTTP LAN pages too.
+ * @param {4 | 7} [version] */
+export function codexId(version = 7) {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  bytes[6] = (version << 4) | (bytes[6] & 0x0f)
+  bytes[8] = 0x80 | (bytes[8] & 0x3f)
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
+  const prefix = version === 7 ? Date.now().toString(16).padStart(12, '0') : hex.slice(0, 12)
+  return `${prefix.slice(0, 8)}-${prefix.slice(8)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
+
+/** Shared with browser direct calls. Only a UUID from the body's prompt_cache_key may enter a header.
+ * @param {boolean} listModels @param {unknown} [cacheKey] @returns {Record<string, string>} */
+export function codexHeaders(listModels, cacheKey) {
+  const identity = {
+    originator: 'codex_cli_rs',
+    'User-Agent': 'codex_cli_rs/0.128.0 (Debian 13.0.0; x86_64) unknown',
+  }
+  if (listModels) return identity
+  const session = typeof cacheKey === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-7[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(cacheKey)
+    ? cacheKey : codexId()
+  return {
+    ...identity,
+    session_id: session,
+    'x-client-request-id': session,
+    'x-codex-window-id': `${session}:0`,
+    'x-codex-beta-features': 'terminal_resize_reflow',
+    'x-codex-turn-metadata': JSON.stringify({
+      session_id: session, thread_source: 'user', turn_id: codexId(), sandbox: 'seccomp', turn_started_at_unix_ms: Date.now(),
+    }),
+  }
+}
 
 /**
  * Decides the CORS answer for a request: `same` for same-origin or originless calls (no CORS headers needed), the
@@ -179,7 +212,10 @@ export async function proxyRequest(request, options = {}) {
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)])
   try {
     const payload = await readPayload(request)
-    const { format, body } = payload
+    const { format, body, client } = payload
+    if (client !== undefined && client !== 'none' && client !== 'codex') {
+      throw rejection(400, 'The simulated client is not supported.')
+    }
     if (format !== 'openai' && format !== 'responses' && format !== 'anthropic' && format !== 'gemini') {
       throw rejection(400, 'The API protocol is not supported.')
     }
@@ -214,6 +250,10 @@ export async function proxyRequest(request, options = {}) {
         if (body.speed !== undefined) headers.set('anthropic-beta', SPEED_BETA)
       } else if (format === 'gemini') headers.set('x-goog-api-key', authorization.slice(7))
       else headers.set('Authorization', authorization)
+    }
+    if (client === 'codex') {
+      const cacheKey = isObject(body) ? body.prompt_cache_key : undefined
+      for (const [name, value] of Object.entries(codexHeaders(listModels, cacheKey))) headers.set(name, value)
     }
     if (url.hostname === 'opencode.ai') headers.set('x-opencode-session', `ses_${crypto.randomUUID()}`)
 

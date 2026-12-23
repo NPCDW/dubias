@@ -10,7 +10,7 @@ import type { Analysis, ApiConfig, Bank, Challenge, CollectionProgress, Output }
 import { parseReference, referenceSamples } from '@lmfpd/shared/reference'
 import type { ReferenceBatch, ReferenceSample } from '@lmfpd/shared/reference'
 import type { PromptRenderer } from '@lmfpd/shared/completion-request'
-import type { WebApiConfig } from './config'
+import type { ClientOption, WebApiConfig } from './config'
 import { directHeaders, directInit } from './route'
 import { loadBank, readStaticData } from './static-data'
 export { analyze } from './detector'
@@ -56,29 +56,36 @@ export function exportAnalysis(result:Analysis,probe?:ResultTokenizer){
   download('fingerprint-result.json',JSON.stringify(sanitize({candidates,tokenizer}),null,2)+'\n')
 }
 /** Chat Completions and Responses omit their optional output limits on both routes. */
-function browserBody(config:ApiConfig,body:Record<string,unknown>){
+async function browserBody(config:ApiConfig & ClientOption,body:Record<string,unknown>){
   const requestBody={...body}
   if(config.format==='responses')delete requestBody.max_output_tokens
   else if(config.format==='openai')delete requestBody.max_tokens
+  if(config.client==='codex'){
+    const {applyCodexProfile}=await import('./codex')
+    applyCodexProfile(config.format,requestBody)
+  }
   return requestBody
 }
 /** Sends the request to the site proxy or a self-deployed Worker, which both run `worker/main.js`. */
-const proxyTransport = (proxy:string):CompletionTransport => (url,config,body,signal) => {
+const proxyTransport = (proxy:string):CompletionTransport => async (url,config:ApiConfig & ClientOption,body,signal) => {
   const stream=config.format==='gemini'?config.stream??true:Boolean(body.stream)
   const headers={'Content-Type':'application/json',Authorization:`Bearer ${config.apiKey}`,Accept:stream?'text/event-stream':'application/json'}
-  return fetch(proxy,{method:'POST',headers,body:JSON.stringify({url,format:config.format,body:browserBody(config,body)}),signal,redirect:'error',credentials:'omit',cache:'no-store'})
+  const client=config.client==='codex'?'codex':undefined
+  return fetch(proxy,{method:'POST',headers,body:JSON.stringify({url,format:config.format,client,body:await browserBody(config,body)}),signal,redirect:'error',credentials:'omit',cache:'no-store'})
 }
 /**
  * Calls the endpoint from the browser. A network-level failure here may be a wrong address or network, or an API that
  * does not allow browser CORS; the browser cannot tell them apart, so it gets its own code.
  */
-const directTransport:CompletionTransport = (url,config,body,signal) =>
-  fetch(url,{...directInit,method:'POST',headers:directHeaders(config,config.apiKey,config.format==='gemini'?config.stream??true:Boolean(body.stream),url),body:JSON.stringify(browserBody(config,body)),signal})
+const directTransport:CompletionTransport = async (url,config,body,signal) => {
+  const request=await browserBody(config,body)
+  return fetch(url,{...directInit,method:'POST',headers:directHeaders(config,config.apiKey,config.format==='gemini'?config.stream??true:Boolean(body.stream),url,request.prompt_cache_key),body:JSON.stringify(request),signal})
     .catch(error => {
       if (!(error instanceof TypeError)) throw error
       const code = isLocalApiUrl(new URL(url)) ? 'local_direct_network' : 'direct_network'
       throw coded('The browser could not call the API directly.', code)
     })
+}
 /** A proxied route names its relay, so a later settings change cannot redirect a running job. */
 export type Route = {kind:'direct'}|{kind:'proxy';endpoint:string}
 export const transportFor = (route:Route):CompletionTransport => route.kind==='direct'?directTransport:proxyTransport(route.endpoint)
