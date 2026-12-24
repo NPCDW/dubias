@@ -8,6 +8,8 @@ export default defineConfig({
   // Vite serves from `/`, so React Router's pre-render server reaches the SPA fallback without a redirect; the
   // assets still live under the docs prefix, next to the pages.
   base: '/',
+  // Node can resolve localhost differently for Vite's listener and React Router's prerender requests.
+  preview: { host: '127.0.0.1' },
   define: {
     'import.meta.env.VITE_DOCS_BASE': JSON.stringify(docsBase),
     'import.meta.env.VITE_SITE_ORIGIN': JSON.stringify(siteOrigin),
