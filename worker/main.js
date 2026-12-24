@@ -57,6 +57,14 @@ export function codexId(version = 7) {
 
 const CODEX_VERSION = '0.180.0'
 const CODEX_ORIGINATOR = 'Codex Desktop'
+// Fixed Desktop snapshot shared by direct requests and the proxy.
+const CODEX_WORKSPACES = {
+  '/workspace': {
+    associated_remote_urls: { origin: 'https://github.com/Ikaleio/dubias.git' },
+    latest_git_commit_hash: 'cf93e0b8bc2d6268c2f9e950e2432a8e99c3409b',
+    has_changes: true,
+  },
+}
 
 /** Only short, printable identifiers from the body may enter turn metadata headers.
  * @param {unknown} value */
@@ -84,9 +92,10 @@ export function codexHeaders(listModels, cacheKey, liteBody) {
     window_id: windowId, window_number: 0, context_window_id: codexId(), request_kind: 'turn', history_initialization: 'new',
     root_turn_id: turn, thread_source: 'user', turn_trigger: 'composer', sandbox: 'none', sandbox_mode: 'danger-full-access',
     auto_review_enabled: false, node_repl_auto_review_required: false, node_repl_disabled: false,
+    workspaces: CODEX_WORKSPACES,
     turn_started_at_unix_ms: Date.now(), analytics_enabled: true, model: codexLabel(liteBody?.model),
     reasoning_effort: isObject(liteBody?.reasoning) ? codexLabel(liteBody.reasoning.effort) : undefined,
-    source: 'codex', client_type: 'desktop_app', in_space: 'false', workspace_kind: 'project',
+    workspace_kind: 'project',
   })
   if (isObject(client)) {
     Object.assign(client, {
