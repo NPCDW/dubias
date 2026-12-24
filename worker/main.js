@@ -8,7 +8,7 @@
  * complete upstream endpoint and `format` is `openai`, `responses`, `anthropic` or `gemini`. Set `method` to `GET` and
  * point `url` at a `/models` endpoint to list models instead of sending a completion; `after_id` is an optional
  * pagination cursor, and `after_param` may be `after_id` (the default), `starting_after`, `page_token`, `pageToken`,
- * or `cursor`. Set `client` to `codex` for the fixed Codex CLI headers. The proxy follows no redirects, forwards no cookies and
+ * or `cursor`. Set `client` to `codex` for Codex Desktop 0.180.0 headers. The proxy follows no redirects, forwards no cookies and
  * stores no keys.
  *
  * Cross-origin callers must be listed in `ALLOWED_ORIGINS` (comma-separated origins, or `*`). Same-origin calls, as
@@ -56,7 +56,7 @@ export function codexId(version = 7) {
 }
 
 const CODEX_VERSION = '0.180.0'
-const CODEX_ORIGINATOR = 'codex_exec'
+const CODEX_ORIGINATOR = 'Codex Desktop'
 
 /** Only short, printable identifiers from the body may enter turn metadata headers.
  * @param {unknown} value */
@@ -68,7 +68,7 @@ const codexLabel = value => typeof value === 'string' && /^[\x20-\x7e]{1,256}$/.
 export function codexHeaders(listModels, cacheKey, liteBody) {
   const identity = {
     originator: CODEX_ORIGINATOR,
-    'User-Agent': `${CODEX_ORIGINATOR}/${CODEX_VERSION} (Debian 13.0.0; x86_64) unknown (${CODEX_ORIGINATOR}; ${CODEX_VERSION})`,
+    'User-Agent': `${CODEX_ORIGINATOR}/${CODEX_VERSION} (Debian 13.0.0; x86_64) unknown (${CODEX_ORIGINATOR}; 26.1218.51550)`,
   }
   if (listModels) return identity
   const session = typeof cacheKey === 'string' && /^[a-f0-9]{8}-[a-f0-9]{4}-7[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(cacheKey)
@@ -82,10 +82,11 @@ export function codexHeaders(listModels, cacheKey, liteBody) {
   const metadata = JSON.stringify({
     installation_id: installationId, session_id: session, thread_id: session, agent_name: '/root', turn_id: turn,
     window_id: windowId, window_number: 0, context_window_id: codexId(), request_kind: 'turn', history_initialization: 'new',
-    root_turn_id: turn, thread_source: 'user', turn_trigger: 'exec', sandbox: 'seccomp', sandbox_mode: 'read-only',
-    auto_review_enabled: false, node_repl_auto_review_required: true, node_repl_disabled: false,
+    root_turn_id: turn, thread_source: 'user', turn_trigger: 'composer', sandbox: 'none', sandbox_mode: 'danger-full-access',
+    auto_review_enabled: false, node_repl_auto_review_required: false, node_repl_disabled: false,
     turn_started_at_unix_ms: Date.now(), analytics_enabled: true, model: codexLabel(liteBody?.model),
     reasoning_effort: isObject(liteBody?.reasoning) ? codexLabel(liteBody.reasoning.effort) : undefined,
+    source: 'codex', client_type: 'desktop_app', in_space: 'false', workspace_kind: 'project',
   })
   if (isObject(client)) {
     Object.assign(client, {
@@ -95,12 +96,13 @@ export function codexHeaders(listModels, cacheKey, liteBody) {
   }
   return {
     ...identity,
+    Accept: 'application/json, text/event-stream',
     'session-id': session,
     'thread-id': session,
     'x-client-request-id': session,
     'x-codex-window-id': windowId,
     'x-codex-beta-features': 'remote_compaction_v2',
-    'x-codex-exclude': 'tools',
+    'x-codex-exclude': 'tools,usage.attribution',
     'x-codex-exclude-stream-fields': 'delta.sequence_number,reasoning.added.encrypted_content',
     'x-codex-turn-metadata': metadata,
     ...(liteBody && { 'x-openai-internal-codex-responses-lite': 'true' }),

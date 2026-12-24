@@ -3,7 +3,7 @@ import { codexId } from '../../../worker/main.js'
 import baseInstructions from '@/assets/codex/instructions.txt?raw'
 import tools from '@/assets/codex/tools.json'
 
-// Codex CLI 0.180.0 exec, gpt-6.3-astra, read-only, web search, skills and subagents off.
+// Codex Desktop 0.180.0, gpt-6.3-astra, read-only, web search, skills and subagents off.
 // See public/licenses/codex.txt. The installation ID lasts only for this page.
 const instructions = baseInstructions.trimEnd()
 const installationId = codexId(4)
